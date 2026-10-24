@@ -14,10 +14,12 @@
 - Main screen - Forecast charts - Accessibility: texts will now take into account system font scale
 - Main screen - Forecast charts - Fix missing Daily Wind tab when there is no precipitation in the whole period
 - Notifications - Dismiss old today/tomorrow/nowcasting notifications if no longer relevant
+- Widget - Clock + Daily (Vertical) - Temperature style - Now opens calendar when tapping on the date
 
 **Sources**
 - BMKG - Temporarily disable alert support
 - Gadgetbridge - Add pressure, cloud cover, and dewpoint (@ThomasKuehne)
+- MET IE - Fix icons sometimes being wrongly shown as thunderstorms
 - MET Norway - Add wind gusts
 - Open-Meteo - Update selectable weather models
 - Pollen Information - Add missing pollens: ash, chestnut, linden, plantain, sorrel
