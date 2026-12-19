@@ -27,7 +27,7 @@ Below, you can find details about the support and implementation status for feat
 | 🌐 Worldwide                       | [MSN Weather](#msn-weather)                                                                       | Forecast, Current, Nowcasting, Alerts                                                |
 | 🌐 Worldwide                       | [WMO Severe Weather](#wmo-severe-weather)                                                         | Alerts                                                                               |
 | 🇦🇽 Åland Islands                 | [FMI](#finnish-meteorological-institute)                                                          | Forecast, Current, Air quality, Alerts, Normals                                      |
-| 🌐 Worldwide                       | [Infoplaza](#infoplaza) 🔐                                                                        | Forecast, Current, Nowcasting                                                        |
+| 🌐 Worldwide                     | [Infoplaza](#infoplaza) 🔐                                                                        | Forecast, Current, Nowcasting                                                        |
 | 🇦🇩 Andorra                       | [Météo-France](#météo-france)                                                                     | Forecast, Alert, Normals, Address                                                    |
 | 🇦🇹 Austria                       | [GeoSphere Austria](#geosphere-austria)                                                           | Forecast, Air quality, Nowcasting, Alerts                                            |
 | 🇧🇩 Bangladesh                    | [BMD](#bangladesh-meteorological-department)                                                      | Forecast, Address                                                                    |
@@ -40,6 +40,7 @@ Below, you can find details about the support and implementation status for feat
 | 🇨🇳 China                         | [China](#china)                                                                                   | Forecast, Current, Air quality, Nowcasting, Alerts, Address                          |
 | 🇨🇳 China                         | [中国气象数据网](#中国气象数据网) 🔓                                                              | Forecast, Current, Alerts                                                        |
 | 🇨🇳 China                         | [高德地图 (Amap)](#高德地图-amap) 🔐                                                              | Search                                                                               |
+| 🇨🇾 Cyprus                        | [Cyprus Department of Meteorology](#cyprus-department-of-meteorology)                             | Current                                                                              |
 | 🇨🇩 Democratic Republic of Congo  | [ClimWeb](#climweb)                                                                               | Alerts                                                                               |
 | 🇩🇰 Denmark                       | [DMI](#danmarks-meteorologiske-institut)                                                          | Forecast, Alerts, Address                                                            |
 | 🇪🇪 Estonia                       | [Ilmateenistus](#ilmateenistus)                                                                   | Forecast, Address                                                                    |
@@ -58,7 +59,7 @@ Below, you can find details about the support and implementation status for feat
 | 🇬🇫 French Guiana                 | [Météo-France](#météo-france)                                                                     | Forecast, Alert, Normals, Address                                                    |
 | 🇵🇫 French Polynesia              | [Météo-France](#météo-france)                                                                     | Forecast, Alert, Normals, Address                                                    |
 | 🇬🇲 Gambia                        | [ClimWeb](#climweb)                                                                               | Alerts                                                                               |
-| 🇩🇪 Germany                       | [Bright Sky](#bright-sky)                                                                         | Forecast, Current, Alerts                                                            |
+| 🇩🇪 Germany                       | [Bright Sky](#bright-sky)                                                                         | Forecast, Current, Nowcasting, Alerts                                                |
 | 🇬🇭 Ghana                         | [ClimWeb](#climweb)                                                                               | Alerts                                                                               |
 | 🇬🇮 Gibraltar                     | [Met Office](#met-office) 🔐                                                                      | Forecast, Address                                                                    |
 | 🇬🇱 Greenland                     | [DMI](#danmarks-meteorologiske-institut)                                                          | Forecast, Alerts, Address                                                            |
@@ -146,7 +147,7 @@ Below, you can find details about the support and implementation status for feat
 | Precipitation Probability | ✅         | Sunshine Duration | ✅         |
 | Precipitation Duration    | ❌         | Cloud Cover       | ✅         |
 | Wind                      | ✅         | Visibility        | ✅         |
-| Pressure                  | ✅         | Ceiling           | ❌         |
+| Pressure                  | ❌         | Ceiling           | ❌         |
 </details>
 
 <details><summary><h4>Details of available pollens from Open-Meteo</h4></summary>
@@ -616,18 +617,18 @@ Unless otherwise specified, features in the following sources will only work for
 ### Bright Sky
 **[Bright Sky](https://brightsky.dev/)** is a JSON API provider of open weather data from the [Deutsche Wetterdienst](https://www.dwd.de/) (DWD), the official meteorological service of Germany.
 
-| Feature                        | Detail                                                           |
-|--------------------------------|------------------------------------------------------------------|
-| 🗺️ **Coverage**               | 🇩🇪 Germany                                                     |
-| 📆 **Daily forecast**          | Up to 10 days                                                    |
-| ⏱️ **Hourly forecast**         | Up to 10 days                                                    |
-| ▶️ **Current observation**     | Available: can complement another source as a **Current Source** |
-| 😶‍🌫️ **Air quality**         | Not available                                                    |
-| 🤧 **Pollen**                  | Not available                                                    |
-| ☔ **Precipitation nowcasting** | Not available                                                    |
-| ⚠️ **Alerts**                  | Available in both English and German                             |
-| 📊 **Normals**                 | Not available                                                    |
-| 🧭 **Address lookup**          | Not available                                                    |
+| Feature                         | Detail                                                           |
+|---------------------------------|------------------------------------------------------------------|
+| 🗺️ **Coverage**                 | 🇩🇪 Germany                                                       |
+| 📆 **Daily forecast**           | Up to 10 days                                                    |
+| ⏱️ **Hourly forecast**           | Up to 10 days                                                    |
+| ▶️ **Current observation**       | Available: can complement another source as a **Current Source** |
+| 😶‍🌫️ **Air quality**              | Not available                                                    |
+| 🤧 **Pollen**                   | Not available                                                    |
+| ☔ **Precipitation nowcasting** | Available from v6.2.3                                            |
+| ⚠️ **Alerts**                   | Available in both English and German                             |
+| 📊 **Normals**                  | Not available                                                    |
+| 🧭 **Address lookup**           | Not available                                                    |
 
 <details><summary><h4>Details of available data from Bright Sky</h4></summary>
 
@@ -759,6 +760,35 @@ This source aggregates data from Beijing Meteorological Service, ColorfulClouds 
 | Precipitation Duration    | ❌         | Cloud Cover       | ✅ (Current, Hourly)        |
 | Wind                      | ✅         | Visibility        | ✅ (Current, Hourly)        |
 | Pressure                  | ❌         | Ceiling           | ❌                          |
+</details>
+
+### Cyprus Department of Meteorology
+**[Cyprus Department of Meteorology](https://www.moa.gov.cy/moa/dm/dm.nsf/home_en/home_en?openform)** (CyDoM) is the official meteorological service of Cyprus.
+
+| Feature                         | Detail                                                              |
+|---------------------------------|---------------------------------------------------------------------|
+| 🗺️ **Coverage**                 | 🇨🇾 Cyprus                                                           |
+| 📆 **Daily forecast**           | Not available, *may be added in the future*                         |
+| ⏱️ **Hourly forecast**           | Not available, *may be added in the future with 3 hour granularity* |
+| ▶️ **Current observation**       | Available: can complement another source as a **Current Source**    |
+| 😶‍🌫️ **Air quality**              | Not available                                                       |
+| 🤧 **Pollen**                   | Not available                                                       |
+| ☔ **Precipitation nowcasting** | Not available                                                       |
+| ⚠️ **Alerts**                   | Not available                                                       |
+| 📊 **Normals**                  | Not available                                                       |
+| 🧭 **Address lookup**           | Not available                                                       |
+
+<details><summary><h4>Details of available data from Cyprus Department of Meteorology source</h4></summary>
+
+| Data                      | Available | Data              | Available |
+|---------------------------|-----------|-------------------|-----------|
+| Weather Condition         | ❌        | Humidity          | ✅        |
+| Temperature               | ✅        | Dew Point         | ✅        |
+| Precipitation             | ❌        | UV Index          | ❌        |
+| Precipitation Probability | ❌        | Sunshine Duration | ❌        |
+| Precipitation Duration    | ❌        | Cloud Cover       | ❌        |
+| Wind                      | ✅        | Visibility        | ❌        |
+| Pressure                  | ✅        | Ceiling           | ❌        |
 </details>
 
 ### Danmarks Meteorologiske Institut

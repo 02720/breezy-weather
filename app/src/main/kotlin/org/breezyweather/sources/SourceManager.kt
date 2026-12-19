@@ -79,6 +79,7 @@ import org.breezyweather.sources.climweb.SmaSuService
 import org.breezyweather.sources.climweb.SsmsService
 import org.breezyweather.sources.cma.CmaService
 import org.breezyweather.sources.cwa.CwaService
+import org.breezyweather.sources.cydom.CyDoMService
 import org.breezyweather.sources.debug.DebugService
 import org.breezyweather.sources.dmi.DmiService
 import org.breezyweather.sources.eccc.EcccService
@@ -158,6 +159,7 @@ class SourceManager @Inject constructor(
     chinaService: ChinaService,
     cmaService: CmaService,
     cwaService: CwaService,
+    cyDoMService: CyDoMService,
     dccmsService: DccmsService,
     debugService: DebugService,
     dmnNeService: DmnNeService,
@@ -289,6 +291,7 @@ class SourceManager @Inject constructor(
         chinaService,
         cmaService,
         cwaService,
+        cyDoMService,
         dccmsService,
         dmiService,
         dmnNeService,
@@ -554,6 +557,7 @@ class SourceManager @Inject constructor(
             }
 
             SourceFeature.ALERT -> if (BuildConfig.FLAVOR != "freenet") getWeatherSource("accu") else null
+
             SourceFeature.NORMALS -> if (!location.countryCode.equals("CN", ignoreCase = true) &&
                 BuildConfig.FLAVOR != "freenet"
             ) {
@@ -562,7 +566,14 @@ class SourceManager @Inject constructor(
                 null
             }
 
-            SourceFeature.REVERSE_GEOCODING -> getReverseGeocodingSource("nominatim")
+            SourceFeature.REVERSE_GEOCODING -> if (BuildConfig.FLAVOR != "freenet") {
+                getReverseGeocodingSource("nativegeocoder")?.let {
+                    if (it.isFeatureSupportedForLocation(Location(), SourceFeature.REVERSE_GEOCODING)) it else null
+                } ?: getReverseGeocodingSource("nominatim")
+            } else {
+                getReverseGeocodingSource("nominatim")
+            }
+
             else -> getWeatherSource("openmeteo")
         }
     }
