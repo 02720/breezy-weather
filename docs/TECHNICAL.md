@@ -289,6 +289,20 @@ Run availability is tracked per element by the API (`RHU` has no runs at all for
 Responses are UTC `yyyy-MM-dd HH:mm:ss` times with the element value, or an empty list for points without coverage. Missing values use the -9999 sentinel. The app merges the element series by valid time, converts the wind to u/v components, turns `SIXTPE` into an average hourly rate (÷6) and linearly interpolates the whole series to hourly data (temperature, humidity and wind components interpolated directly, wind speed/direction computed from the interpolated components).
 
 
+## Moji (墨迹天气)
+
+*Last checked: 2026-12-19*
+
+https://www.moji.com/zh-CN (the app reuses the public interfaces of the website; no API key)
+
+| Endpoint      | Version | Notes                                                                                                                                                                                                 |
+|---------------|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Weather       | -       | `GET /app-api/cms/official-website/getCityWeatherAndIndex?cityId=<id>&lat=<lat>&lon=<lon>` — current conditions, 25-hour hourly and 16-day daily forecast, current pollutant concentrations; response `code` 0 = success, 10 = out of query range |
+| City metadata | -       | `GET /app-api/cms/official-website/getCityData?lat=<lat>&lon=<lon>` (or `cityId=<id>`) — resolves the Moji city id, `country_code` and `time_zone_name`; also used for reverse geocoding |
+| City search   | -       | `GET /app-api/system/new/area/citySearch?keywords=<query>&pageNo=1&pageSize=50` — city and district search |
+
+All requests send `x-Language: zh-CN` (or `en-US` for non-Chinese app locales), `Content-Type: application/json`, and the website `Referer`/`User-Agent`. Date-time strings have no timezone offset and are parsed in the time zone of the queried location. Coordinate queries only answer inside China, so the source is limited to Chinese territory (including Hong Kong, Macau and Taiwan) and first resolves a city id from the coordinates. The `aqi_forecast`/`aqi_forecast_hourly` arrays only contain AQI indices and are not used; only the raw pollutant concentrations in `aqi` are mapped. Daily `qpf` is a full-day total, so it is not split across the two half-days.
+
 ## China
 
 *Legacy source, undocumented*

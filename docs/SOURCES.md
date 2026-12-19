@@ -39,6 +39,7 @@ Below, you can find details about the support and implementation status for feat
 | 🇨🇳 China                         | [Caiyun](#caiyun) 🔐                                                                               | Forecast, Current, Air quality, Nowcasting, Alerts                               |
 | 🇨🇳 China                         | [China](#china)                                                                                   | Forecast, Current, Air quality, Nowcasting, Alerts, Address                          |
 | 🇨🇳 China                         | [中国气象数据网](#中国气象数据网) 🔓                                                              | Forecast, Current, Alerts                                                        |
+| 🇨🇳 China                         | [墨迹天气](#墨迹天气)                                                                             | Forecast, Current, Air quality, Address, Search                                      |
 | 🇨🇳 China                         | [高德地图 (Amap)](#高德地图-amap) 🔐                                                              | Search                                                                               |
 | 🇨🇾 Cyprus                        | [Cyprus Department of Meteorology](#cyprus-department-of-meteorology)                             | Current                                                                              |
 | 🇨🇩 Democratic Republic of Congo  | [ClimWeb](#climweb)                                                                               | Alerts                                                                               |
@@ -760,6 +761,36 @@ This source aggregates data from Beijing Meteorological Service, ColorfulClouds 
 | Precipitation Duration    | ❌         | Cloud Cover       | ✅ (Current, Hourly)        |
 | Wind                      | ✅         | Visibility        | ✅ (Current, Hourly)        |
 | Pressure                  | ❌         | Ceiling           | ❌                          |
+</details>
+
+### 墨迹天气
+
+**[墨迹天气 (Moji Weather)](https://www.moji.com/)** is a Chinese weather service. Breezy Weather reuses the public interfaces of its official website to fetch current conditions, a 25-hour hourly forecast, a 16-day day/night forecast, current pollutant concentrations, city search and reverse geocoding. No API key is required. The website interface is an internal endpoint rather than an official developer API, and coordinate queries are only served inside China.
+
+| Feature                        | Detail                                                           |
+|--------------------------------|------------------------------------------------------------------|
+| 🗺️ **Coverage**               | 🇨🇳 China (incl. Hong Kong, Macau, Taiwan)                       |
+| 📆 **Daily forecast**          | Up to 16 days, split into half-days (daytime / nighttime)        |
+| ⏱️ **Hourly forecast**         | 25 hours                                                         |
+| ▶️ **Current observation**     | Available: can complement another source as a **Current Source** |
+| 😶‍🌫️ **Air quality**         | Available: current observation (pollutant concentrations only)   |
+| 🤧 **Pollen**                  | Not available                                                    |
+| ☔ **Precipitation nowcasting** | Not available                                                    |
+| ⚠️ **Alerts**                  | Not available                                                    |
+| 📊 **Normals**                 | Not available                                                    |
+| 🧭 **Address lookup**          | Available (city search and reverse geocoding)                   |
+
+<details><summary><h4>Details of available data from 墨迹天气</h4></summary>
+
+| Data                      | Available   | Data              | Available                    |
+|---------------------------|-------------|-------------------|------------------------------|
+| Weather Condition         | ✅           | Humidity          | ✅ (Current, Hourly, Daily)  |
+| Temperature               | ✅           | Dew Point         | ✅ (Current, Hourly)         |
+| Precipitation             | ✅ (Hourly)  | UV Index          | ✅                            |
+| Precipitation Probability | ✅           | Sunshine Duration | ❌                            |
+| Precipitation Duration    | ❌           | Cloud Cover       | ✅                            |
+| Wind                      | ✅           | Visibility        | ✅ (Current, Hourly)         |
+| Pressure                  | ✅           | Ceiling           | ❌                            |
 </details>
 
 ### Cyprus Department of Meteorology

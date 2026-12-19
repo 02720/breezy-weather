@@ -112,6 +112,7 @@ import org.breezyweather.sources.metno.MetNoService
 import org.breezyweather.sources.metoffice.MetOfficeService
 import org.breezyweather.sources.mf.MfService
 import org.breezyweather.sources.mgm.MgmService
+import org.breezyweather.sources.moji.MojiService
 import org.breezyweather.sources.msn.MsnService
 import org.breezyweather.sources.namem.NamemService
 import org.breezyweather.sources.naturalearth.NaturalEarthService
@@ -203,6 +204,7 @@ class SourceManager @Inject constructor(
     mettelsatService: MettelsatService,
     mfService: MfService,
     mgmService: MgmService,
+    mojiService: MojiService,
     msdZwService: MsdZwService,
     msnService: MsnService,
     namemService: NamemService,
@@ -324,6 +326,7 @@ class SourceManager @Inject constructor(
         mettelsatService,
         mfService,
         mgmService,
+        mojiService,
         msdZwService,
         namemService,
         ncdrService,
