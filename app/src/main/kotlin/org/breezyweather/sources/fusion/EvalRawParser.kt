@@ -106,6 +106,9 @@ internal class EvalRawParser {
                             addRow(model, row)
                         }
                     }
+                    // JsonPrimitive/JsonNull and any future JsonElement subtype:
+                    // an unsupported board shape contributes no evidence.
+                    else -> Unit
                 }
                 if (bucket.isNotEmpty()) target[lead] = bucket
             }
