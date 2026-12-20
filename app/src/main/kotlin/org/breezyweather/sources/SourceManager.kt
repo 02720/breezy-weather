@@ -90,6 +90,7 @@ import org.breezyweather.sources.fengwu.FengwuService
 import org.breezyweather.sources.fmi.FmiService
 import org.breezyweather.sources.fpas.FpasService
 import org.breezyweather.sources.fuxi.FuxiService
+import org.breezyweather.sources.fusion.FusionService
 import org.breezyweather.sources.gadgetbridge.GadgetbridgeService
 import org.breezyweather.sources.geonames.GeoNamesService
 import org.breezyweather.sources.geosphereat.GeoSphereAtService
@@ -175,6 +176,7 @@ class SourceManager @Inject constructor(
     fmiService: FmiService,
     fpasService: FpasService,
     fuxiService: FuxiService,
+    fusionService: FusionService,
     gadgetbridgeService: GadgetbridgeService,
     geoNamesService: GeoNamesService,
     geoSphereAtService: GeoSphereAtService,
@@ -261,6 +263,7 @@ class SourceManager @Inject constructor(
         fengwuService,
         fpasService,
         fuxiService,
+        fusionService,
         ew4allService,
         geovisService,
         infoplazaService,
