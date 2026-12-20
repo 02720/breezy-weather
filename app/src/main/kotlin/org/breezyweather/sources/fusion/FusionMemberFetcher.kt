@@ -21,6 +21,7 @@ import breezyweather.domain.location.model.Location
 import breezyweather.domain.source.SourceFeature
 import breezyweather.domain.weather.reference.WeatherCode
 import breezyweather.domain.weather.wrappers.WeatherWrapper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -90,8 +91,8 @@ internal class FusionMemberFetcher(
 ) {
     private val client: OkHttpClient = FusionNetwork.newClient(
         base = baseClient,
-        readTimeoutSeconds = 15L,
-        callTimeoutSeconds = 20L
+        readTimeoutSeconds = 30L,
+        callTimeoutSeconds = 45L
     )
     private val json = Json {
         ignoreUnknownKeys = true
@@ -117,7 +118,8 @@ internal class FusionMemberFetcher(
                 runCatching {
                     fetchOpenMeteoMultiModel(location, failures)
                 }.getOrElse { error ->
-                    failures += "openmeteo_multi_error:${error.javaClass.simpleName}"
+                    failures += "openmeteo_multi_error:${error.javaClass.simpleName}:" +
+                        (error.message ?: "")
                     emptyList()
                 }
             }
@@ -131,14 +133,50 @@ internal class FusionMemberFetcher(
                 }
             }
 
-            val openMeteoMembers = openMeteoDeferred.await()
+            val openMeteoMembers = withTimeoutOrNull(OPEN_METEO_OVERALL_TIMEOUT_MILLIS) {
+                openMeteoDeferred.await()
+            } ?: run {
+                failures += "openmeteo_overall_timeout"
+                openMeteoDeferred.cancel()
+                emptyList()
+            }
             val fallbackDeferred = if (openMeteoMembers.isEmpty()) {
-                async { fetchOpenMeteoBestMatchFallback(location, failures) }
+                async {
+                    runCatching {
+                        fetchOpenMeteoBestMatchFallback(location, failures)
+                    }.getOrElse { error ->
+                        failures += "openmeteo_fallback_error:${error.javaClass.simpleName}:" +
+                            (error.message ?: "")
+                        emptyList()
+                    }
+                }
             } else {
                 null
             }
-            val breezyMembers = breezyDeferred.awaitAll().filterNotNull()
-            val fallbackBestMatch = fallbackDeferred?.await() ?: emptyList()
+            // Optional Breezy sources must never be able to block a refresh
+            // forever. Open-Meteo is already available at this point, so if
+            // some member source hangs we simply proceed with the members we
+            // have instead of failing the whole forecast.
+            val breezyResult = withTimeoutOrNull(BREEZY_OVERALL_TIMEOUT_MILLIS) {
+                breezyDeferred.awaitAll()
+            }
+            if (breezyResult == null) {
+                failures += "breezy_overall_timeout"
+                // coroutineScope waits for all children before returning, so
+                // explicitly cancel the optional requests that outlived the
+                // deadline instead of blocking the refresh on them.
+                breezyDeferred.forEach { it.cancel() }
+            }
+            val breezyMembers = breezyResult?.filterNotNull().orEmpty()
+            val fallbackBestMatch = fallbackDeferred?.let { deferred ->
+                withTimeoutOrNull(OPEN_METEO_FALLBACK_TIMEOUT_MILLIS) {
+                    deferred.await()
+                } ?: run {
+                    failures += "openmeteo_fallback_timeout"
+                    deferred.cancel()
+                    emptyList()
+                }
+            }.orEmpty()
 
             val combined = (openMeteoMembers + fallbackBestMatch + breezyMembers)
                 .distinctBy { it.evalModelId }
@@ -154,6 +192,57 @@ internal class FusionMemberFetcher(
         location: Location,
         failures: MutableList<String>
     ): List<MemberForecast> {
+        return fetchOpenMeteoModels(
+            location = location,
+            models = FusionMapping.openMeteoModels,
+            hourlyVariables = OPEN_METEO_HOURLY_VARIABLES,
+            failures = failures
+        )
+    }
+
+    /**
+     * Open-Meteo computes every requested model in one response. Asking for all
+     * 14 evaluated models in a single call routinely takes 16-25 s, which
+     * exceeds the old 20 s call timeout on many networks. Splitting the models
+     * into small chunks makes each response fast (roughly 2-6 s in practice)
+     * and lets the chunks run concurrently.
+     */
+    private suspend fun fetchOpenMeteoModels(
+        location: Location,
+        models: List<String>,
+        hourlyVariables: List<String>,
+        failures: MutableList<String>,
+        perRequestTimeoutMillis: Long = OPEN_METEO_CHUNK_TIMEOUT_MILLIS
+    ): List<MemberForecast> {
+        if (models.isEmpty()) return emptyList()
+
+        return coroutineScope {
+            models.chunked(OPEN_METEO_MODELS_PER_REQUEST).map { chunk ->
+                async(Dispatchers.IO) {
+                    withTimeoutOrNull(perRequestTimeoutMillis) {
+                        fetchOpenMeteoChunk(
+                            location = location,
+                            models = chunk,
+                            hourlyVariables = hourlyVariables,
+                            failures = failures
+                        )
+                    } ?: run {
+                        failures += "openmeteo_chunk_timeout_${chunk.size}m"
+                        emptyList()
+                    }
+                }
+            }.awaitAll()
+                .flatten()
+                .distinctBy { it.evalModelId }
+        }
+    }
+
+    private fun fetchOpenMeteoChunk(
+        location: Location,
+        models: List<String>,
+        hourlyVariables: List<String>,
+        failures: MutableList<String>
+    ): List<MemberForecast> {
         return runCatching {
             val configuredBase = SourceConfigStore(context, "openmeteo")
                 .getString("forecast_instance", null)
@@ -165,8 +254,8 @@ internal class FusionMemberFetcher(
             val url = forecastUrl.toHttpUrl().newBuilder()
                 .addQueryParameter("latitude", formatCoordinate(location.latitude))
                 .addQueryParameter("longitude", formatCoordinate(location.longitude))
-                .addQueryParameter("models", FusionMapping.openMeteoModels.joinToString(","))
-                .addQueryParameter("hourly", OPEN_METEO_HOURLY_VARIABLES.joinToString(","))
+                .addQueryParameter("models", models.joinToString(","))
+                .addQueryParameter("hourly", hourlyVariables.joinToString(","))
                 .addQueryParameter("forecast_days", "16")
                 .addQueryParameter("timezone", "auto")
                 .addQueryParameter("timeformat", "unixtime")
@@ -184,22 +273,27 @@ internal class FusionMemberFetcher(
             var parsed: List<MemberForecast> = emptyList()
             client.newCall(requestBuilder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
-                    failures += "openmeteo_multi_http_${response.code}"
+                    failures += "openmeteo_http_${response.code}_${models.size}m"
                     return@use
                 }
                 val body = FusionNetwork.readBodyLimited(response.body, OPEN_METEO_MAX_BYTES)
                 if (body == null) {
-                    failures += "openmeteo_multi_body_unavailable"
+                    failures += "openmeteo_body_unavailable_${models.size}m"
                     return@use
                 }
-                parsed = parseOpenMeteoMultiModel(body, location.timeZone)
+                parsed = parseOpenMeteoMultiModel(
+                    body = body,
+                    timeZone = location.timeZone,
+                    models = models
+                )
                 if (parsed.isEmpty()) {
-                    failures += "openmeteo_multi_no_models_parsed"
+                    failures += "openmeteo_no_models_parsed_${models.size}m"
                 }
             }
             parsed
         }.getOrElse { error ->
-            failures += "openmeteo_multi_error:${error.javaClass.simpleName}"
+            failures += "openmeteo_error_${error.javaClass.simpleName}_${models.size}m:" +
+                (error.message ?: "")
             emptyList()
         }
     }
@@ -208,6 +302,18 @@ internal class FusionMemberFetcher(
         location: Location,
         failures: MutableList<String>
     ): List<MemberForecast> {
+        // First try a lightweight direct request. This is deliberately much
+        // smaller than OpenMeteoService's full forecast request: it only needs
+        // the fields the fusion engine consumes and usually returns in 1-3 s.
+        val direct = fetchOpenMeteoModels(
+            location = location,
+            models = listOf("best_match"),
+            hourlyVariables = OPEN_METEO_LIGHTWEIGHT_HOURLY_VARIABLES,
+            failures = failures,
+            perRequestTimeoutMillis = OPEN_METEO_FALLBACK_TIMEOUT_MILLIS
+        )
+        if (direct.isNotEmpty()) return direct
+
         val spec = MemberSpec(
             evalModelId = "best_match",
             displayName = "Open-Meteo Best match",
@@ -222,7 +328,11 @@ internal class FusionMemberFetcher(
         return listOfNotNull(fetchBreezyMember(request, location, failures))
     }
 
-    private fun parseOpenMeteoMultiModel(body: String, timeZone: TimeZone): List<MemberForecast> {
+    private fun parseOpenMeteoMultiModel(
+        body: String,
+        timeZone: TimeZone,
+        models: List<String> = FusionMapping.openMeteoModels
+    ): List<MemberForecast> {
         val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
             ?: return emptyList()
         val hourly = root["hourly"] as? JsonObject ?: return emptyList()
@@ -246,23 +356,31 @@ internal class FusionMemberFetcher(
             }
         }
 
+        // Open-Meteo only suffixes hourly keys with the model id when more than
+        // one model is requested. With a single model it returns bare keys such
+        // as `temperature_2m`. Supporting both shapes keeps the emergency
+        // single-model fallback working.
+        fun readModelArray(variable: String, model: String): DoubleArray? {
+            return readArray("${variable}_$model") ?: readArray(variable)
+        }
+
         val result = mutableListOf<MemberForecast>()
-        for (model in FusionMapping.openMeteoModels) {
-            val temperature = readArray("temperature_2m_$model")
-            val precipitation = readArray("precipitation_$model")
+        for (model in models) {
+            val temperature = readModelArray("temperature_2m", model)
+            val precipitation = readModelArray("precipitation", model)
             if (temperature == null && precipitation == null) continue
 
-            val humidity = readArray("relative_humidity_2m_$model")
-            val dewPoint = readArray("dew_point_2m_$model")
-            val pop = readArray("precipitation_probability_$model")
-            val windSpeed = readArray("wind_speed_10m_$model")
-            val windDirection = readArray("wind_direction_10m_$model")
-            val windGusts = readArray("wind_gusts_10m_$model")
-            val pressure = readArray("pressure_msl_$model")
-            val cloudCover = readArray("cloud_cover_$model")
-            val visibility = readArray("visibility_$model")
-            val uvIndex = readArray("uv_index_$model")
-            val weatherCode = readArray("weather_code_$model")
+            val humidity = readModelArray("relative_humidity_2m", model)
+            val dewPoint = readModelArray("dew_point_2m", model)
+            val pop = readModelArray("precipitation_probability", model)
+            val windSpeed = readModelArray("wind_speed_10m", model)
+            val windDirection = readModelArray("wind_direction_10m", model)
+            val windGusts = readModelArray("wind_gusts_10m", model)
+            val pressure = readModelArray("pressure_msl", model)
+            val cloudCover = readModelArray("cloud_cover", model)
+            val visibility = readModelArray("visibility", model)
+            val uvIndex = readModelArray("uv_index", model)
+            val weatherCode = readModelArray("weather_code", model)
 
             val points = linkedMapOf<Long, MemberHourly>()
             for (index in times.indices) {
@@ -556,6 +674,11 @@ internal class FusionMemberFetcher(
         const val HOUR_MILLIS = 3_600_000L
         const val MEMBER_TIMEOUT_MILLIS = 12_000L
         const val MAX_CONCURRENT_BREEZY = 5
+        const val BREEZY_OVERALL_TIMEOUT_MILLIS = 20_000L
+        const val OPEN_METEO_OVERALL_TIMEOUT_MILLIS = 30_000L
+        const val OPEN_METEO_CHUNK_TIMEOUT_MILLIS = 25_000L
+        const val OPEN_METEO_MODELS_PER_REQUEST = 7
+        const val OPEN_METEO_FALLBACK_TIMEOUT_MILLIS = 15_000L
         const val DEFAULT_OPEN_METEO_BASE = "https://api.open-meteo.com/"
         const val OPEN_METEO_MAX_BYTES = 20L * 1024L * 1024L
         val OPEN_METEO_HOURLY_VARIABLES = listOf(
@@ -571,6 +694,19 @@ internal class FusionMemberFetcher(
             "cloud_cover",
             "visibility",
             "uv_index",
+            "weather_code"
+        )
+        // Keep the emergency fallback as cheap as possible. Missing optional
+        // fields are handled as null by FusionAggregator/CommonConverter.
+        val OPEN_METEO_LIGHTWEIGHT_HOURLY_VARIABLES = listOf(
+            "temperature_2m",
+            "relative_humidity_2m",
+            "precipitation_probability",
+            "precipitation",
+            "wind_speed_10m",
+            "wind_direction_10m",
+            "wind_gusts_10m",
+            "cloud_cover",
             "weather_code"
         )
     }
