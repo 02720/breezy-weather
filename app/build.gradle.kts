@@ -25,7 +25,7 @@ configure<ApplicationExtension> {
     defaultConfig {
         applicationId = "my.weather"
         versionCode = 60202
-        versionName = "6.2.3.2"
+        versionName = "6.2.3.3"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
