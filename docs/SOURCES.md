@@ -20,6 +20,7 @@ Below, you can find details about the support and implementation status for feat
 | 🌐 Worldwide                       | [Pirate Weather](#pirate-weather) 🔐                                                              | Forecast, Current, Nowcasting, Alerts                                                |
 | 🌐 Worldwide                       | [和风天气](#和风天气) 🔐                                                                          | Forecast, Current, Air quality, Nowcasting, Alerts                                   |
 | 🌐 Worldwide                       | [中科星图](#中科星图) 🔐                                                                          | Forecast, Current, Air quality (CN), Alerts (CN)                                    |
+| 🌐 Worldwide                       | [最美天气](#最美天气)                                                                             | Forecast, Current, Air quality (CN), Alerts (CN), Address, Search                   |
 | 🌐 Worldwide                       | [伏羲天气](#伏羲天气)                                                                           | Forecast                                                                           |
 | 🌐 Worldwide                       | [相风科技](#相风科技)                                                                           | Forecast                                                                           |
 | 🌐 Worldwide                       | [EW4ALL](#ew4all)                                                                             | Forecast                                                                           |
@@ -791,6 +792,36 @@ This source aggregates data from Beijing Meteorological Service, ColorfulClouds 
 | Precipitation Duration    | ❌           | Cloud Cover       | ✅                            |
 | Wind                      | ✅           | Visibility        | ✅ (Current, Hourly)         |
 | Pressure                  | ✅           | Ceiling           | ❌                            |
+</details>
+
+### 最美天气
+
+**[最美天气 (ZuiMei Weather)](https://www.zuimeitianqi.com/)** is a Chinese weather service. Breezy Weather reuses the public interfaces of its website to fetch current conditions, up to 360 hours of hourly forecast, a 17-day day/night forecast (the API returns yesterday as its first entry), current pollutant concentrations and hourly PM2.5, active alerts, city search and reverse geocoding. No account or API key is required. The endpoints are internal rather than an official developer API. Forecast and current conditions are available worldwide; air quality and alerts are populated for Chinese territory.
+
+| Feature                        | Detail                                                                                                  |
+|--------------------------------|---------------------------------------------------------------------------------------------------------|
+| 🗺️ **Coverage**               | 🌐 Worldwide (forecast, current, address); 🇨🇳 China incl. Hong Kong, Macau, Taiwan (air quality, alerts) |
+| 📆 **Daily forecast**          | Up to 17 entries including yesterday, split into half-days (daytime / nighttime)                        |
+| ⏱️ **Hourly forecast**         | Up to 360 hours (15 days)                                                                               |
+| ▶️ **Current observation**     | Available: can complement another source as a **Current Source**                                        |
+| 😶‍🌫️ **Air quality**         | Available for China: current pollutant concentrations and hourly PM2.5                                  |
+| 🤧 **Pollen**                  | Not available                                                                                           |
+| ☔ **Precipitation nowcasting** | Not available                                                                                           |
+| ⚠️ **Alerts**                  | Available for China                                                                                     |
+| 📊 **Normals**                 | Not available                                                                                           |
+| 🧭 **Address lookup**          | Available (city search and reverse geocoding)                                                          |
+
+<details><summary><h4>Details of available data from 最美天气</h4></summary>
+
+| Data                      | Available              | Data              | Available                    |
+|---------------------------|------------------------|-------------------|------------------------------|
+| Weather Condition         | ✅                      | Humidity          | ✅ (Current, Hourly, Daily)  |
+| Temperature               | ✅                      | Dew Point         | ✅ (Hourly)                  |
+| Precipitation             | ✅ (Hourly, Daily)      | UV Index          | ✅ (Current, Hourly, Daily)  |
+| Precipitation Probability | ✅ (Hourly, Daily)      | Sunshine Duration | ❌                            |
+| Precipitation Duration    | ❌                      | Cloud Cover       | ✅ (Current, Hourly, Daily)  |
+| Wind                      | ✅ (Current, Hourly, Daily) | Visibility    | ✅ (Current, Hourly, Daily)  |
+| Pressure                  | ✅ (Current, Hourly, Daily) | Ceiling       | ❌                            |
 </details>
 
 ### Cyprus Department of Meteorology
